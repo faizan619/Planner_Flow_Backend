@@ -265,6 +265,9 @@ CREATE TABLE IF NOT EXISTS books (
   KEY idx_books_seq (user_id, server_seq),
   CONSTRAINT fk_books_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 );
+-- The book's cover: an Open Library cover number the user picked in the app
+-- (the image itself stays on covers.openlibrary.org). NULL: no cover.
+ALTER TABLE books ADD COLUMN IF NOT EXISTS cover_id INT UNSIGNED NULL;
 
 
 -- ---------------------------------------------------------------------
@@ -617,4 +620,33 @@ CREATE TABLE IF NOT EXISTS announcement_responses (
   PRIMARY KEY (announcement_id, user_id),
   CONSTRAINT fk_responses_announcement FOREIGN KEY (announcement_id) REFERENCES announcements (id) ON DELETE CASCADE,
   CONSTRAINT fk_responses_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+-- ---------------------------------------------------------------------
+-- 27. routines — spending that happens on set days without a bill (the bus
+--     to college, a daily chai). The app adds an expense for each trip by
+--     itself on those days (days: 7 characters, Sunday first, "1" = on),
+--     times_per_day each; the user only fixes the days that differ. Each
+--     added expense has an id worked out from the routine, day and trip,
+--     so two phones add the same entry and a deleted one stays deleted.
+--     paused: nothing is added. Deleted with the account.
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS routines (
+  user_id       BIGINT UNSIGNED NOT NULL,
+  id            CHAR(36)        NOT NULL,
+  name          VARCHAR(100)    NOT NULL,
+  amount_minor  BIGINT UNSIGNED NOT NULL,
+  currency      CHAR(3)         NOT NULL,
+  category      VARCHAR(30)     NOT NULL,
+  method        ENUM('cash', 'upi', 'card', 'bank', 'other') NULL,
+  days          CHAR(7)         NOT NULL,
+  times_per_day TINYINT UNSIGNED NOT NULL DEFAULT 1,
+  start_date    DATE            NOT NULL,
+  status        ENUM('active', 'paused') NOT NULL DEFAULT 'active',
+  updated_at    BIGINT UNSIGNED NOT NULL,
+  deleted_at    BIGINT UNSIGNED NULL,
+  server_seq    BIGINT UNSIGNED NOT NULL,
+  PRIMARY KEY (user_id, id),
+  KEY idx_routines_seq (user_id, server_seq),
+  CONSTRAINT fk_routines_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 );

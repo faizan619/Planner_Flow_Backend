@@ -13,6 +13,8 @@ export default function Features() {
         <List>
           <li><strong>Notes</strong>: text, optional reminder time, done. The page groups open notes as Overdue, Today, Upcoming and Anytime (no time), each with a relative time such as “in 2 h” that updates every minute; done notes fold away under a “Done” button.</li>
           <li><strong>Money</strong>: person, amount, I owe / owed to me, what for, settled. Totals add up unsettled entries per currency. The page shows a net-balance card (owed to you minus you owe, with a bar splitting the two) and groups open entries by person, each with a coloured initial and their balance (<C>moneyByPerson</C> in <C>src/lib/reminders.js</C>).</li>
+          <li><strong>Daily spending (routines)</strong>: Money → Income &amp; expenses → Daily spending. A routine (“Bus to college, ₹10, Mon–Sat, 2 times a day”) makes the app add those expenses by itself each day it opens (and days missed, up to a week back), once the phone has synced. Each entry’s id is a version-8 UUID worked out from the routine, day and trip (<C>routineEntryId</C> in <C>src/lib/routines.js</C>), so two phones add the same entry, and a deleted or skipped one stays deleted; its updatedAt is the start of its day, so a user’s edit always wins. “Skip today” removes the day’s entries; pausing stops new ones. Synced as <C>routines</C> (<C>database/schema.sql</C> section 27).</li>
+          <li><strong>Evening reminder</strong> (off until turned on, on the Daily spending screen): “Spent anything today?” every day at a chosen time, with up to three buttons for the user’s own most-added expenses (not routine entries). A button opens the app and adds that expense for today with Undo; the notification itself opens a new expense. Kept on the phone (<C>planMoneyCheckIn</C> in <C>src/lib/notifications.js</C>).</li>
           <li>Amounts are stored as whole <strong>paise</strong> (₹250.50 → 25050), so totals never pick up rounding errors, and shown with Indian grouping (₹1,00,000).</li>
         </List>
       </Section>
@@ -32,14 +34,35 @@ export default function Features() {
 
       <Section id="books" title="3. Book tracker and import">
         <P>
-          A <strong>book</strong> (title, author, genre) can have several <strong>readings</strong> (Sr No, type, status, start, end,
-          rating), so a re-read is Read #2 of the same book. A <strong>reading goal</strong> is set per year.
+          A <strong>book</strong> (title, author, genres) can have several <strong>readings</strong> (Sr No, type, status, start, end,
+          rating), so a re-read is Read #2 of the same book. A <strong>reading goal</strong> is set per year. A book can have up to 5
+          genres, picked as chips with suggestions from the library; they’re kept comma-separated in the one <C>genre</C> field
+          (“Self-help, Business”, 60 characters), so sync, export and import are unchanged, and stats count the book in each genre
+          (<C>src/lib/genres.js</C>). Adding a book also suggests genres for it: a second after the title (and author) stop changing, the
+          phone asks Open Library for the book’s subjects and keyword rules turn them into plain genres (“Self-help, Psychology”); a
+          novel gets no factual genres, stray tags are dropped, and a title-only retry only trusts results by the typed author. When
+          editing a book this runs only on “Suggest genres”.
         </P>
         <P>
           The Books page opens with the year’s goal: books finished, progress, a marker for where an even pace would be, and a line
-          such as “2 books ahead of schedule” (<C>goalPace</C> in <C>src/lib/books.js</C>). Below are tiles, a “Reading now” list with
-          how many days each book has run, monthly and genre charts, and the library with filter chips and counts. Books get a made-up
+          such as “2 books ahead of schedule” (<C>goalPace</C> in <C>src/lib/books.js</C>). Below are a “Reading now” list with how many days
+          each book has run, the books-per-month shelf, “What you read” (the year’s genres as a coloured strip with a bar per genre, and
+          the formats as tiles; <C>components/books/WhatYouRead.js</C>), and the library with a search box (every typed word must appear in the title, author or genres, any order; <C>matchesBookSearch</C>) and filter chips whose counts follow the search. Books get a made-up
           cover: a colour picked from the title (always the same one) and its initials (<C>src/lib/initials.js</C>, <C>components/Tiles.js</C>).
+        </P>
+        <P>
+          <strong>Real covers.</strong> On a book’s page (tap the cover) or when adding a book, “Find cover” searches{" "}
+          <strong>Open Library</strong> straight from the phone, never through our server, with only the title and author (title alone if
+          that finds nothing). It shows the best match’s cover plus covers of its other editions, up to 12, and the user picks one or “No
+          cover”. The book keeps the cover number (<C>books.cover_id</C>, synced); the image loads from <C>covers.openlibrary.org</C> and
+          the phone caches it, with the made-up cover underneath while loading, offline or if it fails. No automatic lookups, since Open
+          Library asks apps not to bulk-download (<C>src/lib/covers.js</C>, <C>components/books/CoverPicker.js</C>).
+        </P>
+        <P>
+          <strong>Own photo.</strong> The same picker can use a photo from the gallery or camera (<C>expo-image-picker</C>), cropped to the
+          cover shape and shrunk to 600 px (<C>expo-image-manipulator</C>, about 50–120 KB). It stays on the phone only: saved as{" "}
+          <C>book-covers/&lt;bookId&gt;.&lt;time&gt;.jpg</C> in the app’s private folder, never synced or exported, shown before the Open
+          Library cover, deleted on sign out, and photos of deleted books are cleaned up on the next app start (<C>src/data/localCovers.js</C>).
         </P>
         <Table
           head={["Rule", "Where it’s enforced"]}

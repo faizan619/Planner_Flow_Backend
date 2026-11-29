@@ -134,13 +134,17 @@ const ENTITIES = {
   },
   books: {
     table: "books",
+    added: ["coverId"],
     key: "id",
-    columns: { title: "title", author: "author", genre: "genre" },
+    columns: { title: "title", author: "author", genre: "genre", coverId: "cover_id" },
     schema: z.object({
       id: z.uuid(),
       title: text(z.string().trim().min(1).max(200)),
       author: text(z.string().trim().max(150)),
       genre: text(z.string().trim().max(60)),
+      // Open Library cover number the user picked (covers.openlibrary.org/b/id/<n>-M.jpg).
+      // Older apps don't send it (see `added`).
+      coverId: z.number().int().positive().max(2_000_000_000).nullable().default(null),
       ...base,
     }),
   },
@@ -252,6 +256,36 @@ const ENTITIES = {
         ...base,
       })
       .refine((sub) => sub.nextDue >= sub.startDate, "The next payment can't be before the first one"),
+  },
+  // Money → Routines: spending on set days (the bus to college). The app
+  // adds the expenses itself; they're ordinary transactions.
+  routines: {
+    table: "routines",
+    key: "id",
+    columns: {
+      name: "name",
+      amountMinor: "amount_minor",
+      currency: "currency",
+      category: "category",
+      method: "method",
+      days: "days",
+      timesPerDay: "times_per_day",
+      startDate: "start_date",
+      status: "status",
+    },
+    schema: z.object({
+      id: z.uuid(),
+      name: text(z.string().trim().min(1).max(100)),
+      amountMinor: amount,
+      currency,
+      category: categorySlug,
+      method: z.enum(["cash", "upi", "card", "bank", "other"]).nullable(),
+      days: z.string().regex(/^[01]{7}$/).refine((days) => days.includes("1"), "Pick at least one day"),
+      timesPerDay: z.number().int().min(1).max(6),
+      startDate: day,
+      status: z.enum(["active", "paused"]),
+      ...base,
+    }),
   },
   // After reminders and subscriptions: an expense split with someone may
   // link to a money entry, and a subscription payment to its subscription,
@@ -461,6 +495,7 @@ export async function sync(user, { cursor, changes }) {
         ...(row.amountMinor !== undefined && { amountMinor: row.amountMinor === null ? null : Number(row.amountMinor) }),
         ...(row.rating !== undefined && { rating: row.rating === null ? null : Number(row.rating) }),
         ...(row.cycleCount !== undefined && { cycleCount: Number(row.cycleCount) }),
+        ...(row.coverId !== undefined && { coverId: row.coverId === null ? null : Number(row.coverId) }),
       };
       if (entity.read) {
         try {

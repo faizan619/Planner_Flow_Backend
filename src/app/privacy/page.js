@@ -6,7 +6,7 @@ import Link from "next/link";
 // src/server/logs.js (activity logs), src/server/crashes.js, src/server/push.js.
 // Change UPDATED_ON whenever the text changes.
 
-const UPDATED_ON = "15 November 2026"; // the release with subscriptions and feedback
+const UPDATED_ON = "29 November 2026"; // daily spending routines
 
 export const metadata = {
   title: "Privacy policy · Planner Flow",
@@ -44,7 +44,7 @@ export default function PrivacyPage() {
           <Table
             rows={[
               ["Your account", "Name, email address, a scrambled (hashed) password, time zone, week start day and currency.", "To sign you in and send your verification and password-reset codes."],
-              ["What you add", "Habits and their marks, weekly tasks, motivation lines, notes and reminders, money entries, budgets, subscriptions, journal entries, books and reading goals.", "So your planner syncs and is safe if you change or lose your phone."],
+              ["What you add", "Habits and their marks, weekly tasks, motivation lines, notes and reminders, money entries, budgets, subscriptions, daily spending routines, journal entries, books and reading goals.", "So your planner syncs and is safe if you change or lose your phone."],
               ["Journal entries", "Title and text are encrypted on the server (AES-256-GCM). Tags stay readable so the app can filter them.", "Nobody else, including the admin, can read your journal."],
               ["Push notification token", "An ID from Google's Firebase that lets the server send announcements to your phone.", "For Inbox announcements. Removed when you sign out or delete your account."],
               ["Security and activity logs", "Sign-ins, sign-ups, password resets and similar events, with the time, IP address, device or browser name and email address. Never passwords, codes or anything you write.", "To spot abuse and fix problems. Deleted automatically after 45 days (the admin can set 7–365 days)."],
@@ -61,6 +61,10 @@ export default function PrivacyPage() {
             <li>A copy of your planner, so the app works offline. It is not included in Android backups.</li>
             <li>Your PIN, if you set one. Only a scrambled version is kept, in Android&apos;s secure storage, and it never leaves the phone.</li>
             <li>Your alarm tones, theme and reminder settings.</li>
+            <li>
+              Cover photos you add to your books, from your gallery or camera. They are never uploaded, so your other phones don&apos;t show
+              them, and they are deleted when you sign out. The camera is only used when you tap &quot;Camera&quot; to photograph a cover.
+            </li>
             <li>The home screen widget shows today&apos;s habits and tasks. It hides their names while the app is locked or signed out.</li>
           </ul>
         </Block>
@@ -73,6 +77,11 @@ export default function PrivacyPage() {
             <li><strong>Google (Gmail)</strong>: sends verification and password-reset emails.</li>
             <li><strong>Google (Firebase Cloud Messaging)</strong>: delivers push notifications.</li>
             <li><strong>GitHub</strong>: hosts the app download file.</li>
+            <li>
+              <strong>Open Library (Internet Archive)</strong>: book covers and genre suggestions. Only when you open a book&apos;s cover options, your phone sends that book&apos;s
+              title and author to Open Library to search for covers, and loads the cover you pick from there. When you add a book (or tap &quot;Suggest genres&quot; while editing one), the title and author are sent the same way to suggest its genres. Nothing else is sent, and not your
+              account.
+            </li>
           </ul>
           <p className="mt-3">Their servers may be outside your country. All traffic between the app and the server is encrypted (HTTPS).</p>
         </Block>

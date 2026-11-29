@@ -44,7 +44,7 @@ const bool = (value) => (value === null ? null : Boolean(value));
 
 export async function collectUserData(user) {
   const id = user.id;
-  const [habits, habitMarks, weeks, weeklyTasks, reminders, lessons, books, bookReadings, readingGoals, inbox, transactions, budgets, subscriptions] = await Promise.all([
+  const [habits, habitMarks, weeks, weeklyTasks, reminders, lessons, books, bookReadings, readingGoals, inbox, transactions, budgets, subscriptions, routines] = await Promise.all([
     query(`SELECT id, title, sort_order AS sortOrder, started_on AS startedOn, archived_on AS archivedOn FROM habits WHERE user_id = ? AND ${live} ORDER BY sort_order`, [id]),
     query(`SELECT habit_id AS habitId, mark_date AS date, status FROM habit_marks WHERE user_id = ? AND ${live} ORDER BY mark_date`, [id]),
     query(`SELECT start_date AS weekStart, motivation FROM weeks WHERE user_id = ? AND ${live} ORDER BY start_date`, [id]),
@@ -59,7 +59,7 @@ export async function collectUserData(user) {
       [id]
     ),
     query(`SELECT id, title_enc AS title, body_enc AS body, lesson_date AS lessonDate, tags, book_id AS bookId FROM lessons WHERE user_id = ? AND ${live} ORDER BY lesson_date`, [id]),
-    query(`SELECT id, title, author, genre FROM books WHERE user_id = ? AND ${live} ORDER BY title`, [id]),
+    query(`SELECT id, title, author, genre, cover_id AS coverId FROM books WHERE user_id = ? AND ${live} ORDER BY title`, [id]),
     query(
       `SELECT id, book_id AS bookId, read_number AS readNumber, type, status, start_date AS startDate, end_date AS endDate, rating
        FROM book_readings WHERE user_id = ? AND ${live}`,
@@ -83,6 +83,12 @@ export async function collectUserData(user) {
       `SELECT id, name, amount_minor AS amountMinor, currency, category, method, cycle, cycle_count AS cycleCount,
               start_date AS startDate, next_due AS nextDue, trial_ends_on AS trialEndsOn, status, cancelled_on AS cancelledOn, note
        FROM subscriptions WHERE user_id = ? AND ${live} ORDER BY name`,
+      [id]
+    ),
+    query(
+      `SELECT id, name, amount_minor AS amountMinor, currency, category, method, days, times_per_day AS timesPerDay,
+              start_date AS startDate, status
+       FROM routines WHERE user_id = ? AND ${live} ORDER BY name`,
       [id]
     ),
   ]);
@@ -113,6 +119,7 @@ export async function collectUserData(user) {
     transactions: transactions.map((t) => ({ ...t, amountMinor: Number(t.amountMinor) })),
     budgets: budgets.map((b) => ({ ...b, amountMinor: Number(b.amountMinor) })),
     subscriptions: subscriptions.map((sub) => ({ ...sub, amountMinor: Number(sub.amountMinor), cycleCount: Number(sub.cycleCount) })),
+    routines: routines.map((routine) => ({ ...routine, amountMinor: Number(routine.amountMinor), timesPerDay: Number(routine.timesPerDay) })),
   };
 }
 
@@ -265,6 +272,20 @@ export async function buildWorkbook(data) {
       category: categoryName(sub.category),
       status: sub.status === "active" ? (sub.trialEndsOn === sub.nextDue ? "Free trial" : "Active") : "Cancelled",
       note: sub.note,
+    }))
+  );
+  addSheet(
+    workbook,
+    "Routines",
+    [["Name", "name", 24], ["Amount", "amount", 12, "#,##0.00"], ["Currency", "currency", 9], ["Times a day", "times", 11], ["Days", "days", 26], ["Category", "category", 18], ["Status", "status", 10]],
+    (data.routines ?? []).map((routine) => ({
+      name: routine.name,
+      amount: routine.amountMinor / 100,
+      currency: routine.currency,
+      times: routine.timesPerDay,
+      days: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].filter((_, index) => routine.days[index] === "1").join(", "),
+      category: categoryName(routine.category),
+      status: routine.status === "active" ? "Active" : "Paused",
     }))
   );
   addSheet(

@@ -95,6 +95,7 @@ describe("export", () => {
       "Spending",
       "Budgets",
       "Subscriptions",
+      "Routines",
       "Life lessons",
       "Inbox",
     ]);

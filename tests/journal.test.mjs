@@ -145,6 +145,38 @@ describe("life lessons", () => {
   });
 });
 
+describe("book covers", () => {
+  const book = (overrides = {}) => ({ id: randomUUID(), title: "Atomic Habits", author: "James Clear", genre: "", updatedAt: 1_000, deletedAt: null, ...overrides });
+
+  test("a cover number round-trips, can be removed, and older apps keep it", async () => {
+    const { accessToken } = await verifiedUser("book-cover");
+    const b = book({ coverId: 12_539_702 });
+    const first = await sync(accessToken, 0, { books: [b] });
+    assert.deepEqual(first.body.rejected, []);
+    assert.equal(first.body.changes.books[0].coverId, 12_539_702);
+
+    // An older app (no coverId) renames the book: the cover stays.
+    const { coverId: _dropped, ...fromOldApp } = b;
+    const renamed = await sync(accessToken, 0, { books: [{ ...fromOldApp, title: "Atomic Habits (2018)", updatedAt: 2_000 }] });
+    const kept = renamed.body.changes.books.find((item) => item.id === b.id);
+    assert.deepEqual([kept.title, kept.coverId], ["Atomic Habits (2018)", 12_539_702]);
+
+    // "No cover" from a new app is an explicit null.
+    const removed = await sync(accessToken, 0, { books: [{ ...b, coverId: null, updatedAt: 3_000 }] });
+    assert.equal(removed.body.changes.books.find((item) => item.id === b.id).coverId, null);
+  });
+
+  test("a book without a cover gets null; bad cover numbers are refused", async () => {
+    const { accessToken } = await verifiedUser("book-cover-invalid");
+    const plain = book();
+    const res = await sync(accessToken, 0, {
+      books: [plain, book({ coverId: 0 }), book({ coverId: -5 }), book({ coverId: 1.5 }), book({ coverId: "123" })],
+    });
+    assert.equal(res.body.rejected.length, 4);
+    assert.equal(res.body.changes.books.find((item) => item.id === plain.id).coverId, null);
+  });
+});
+
 describe("reminders and money", () => {
   test("notes and money entries round-trip", async () => {
     const { accessToken } = await verifiedUser("reminders");

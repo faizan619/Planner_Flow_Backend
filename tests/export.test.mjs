@@ -97,6 +97,7 @@ describe("export", () => {
       "Subscriptions",
       "Routines",
       "Life lessons",
+      "Diary",
       "Inbox",
     ]);
     const books = workbook.getWorksheet("Books");

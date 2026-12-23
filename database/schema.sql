@@ -650,3 +650,32 @@ CREATE TABLE IF NOT EXISTS routines (
   KEY idx_routines_seq (user_id, server_seq),
   CONSTRAINT fk_routines_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 );
+
+
+-- ---------------------------------------------------------------------
+-- 28. diary_entries — the Diary tab: one short daily check-in per day
+--     (the app's Diary section, inspired by "5 Types of Wealth"). Keyed by
+--     the day, so two devices editing the same day update one record.
+--       day_rating   1–5 mood, NULL when the day wasn't rated
+--       tension/win/gratitude  the three prompts' free text — personal, so
+--         stored encrypted (src/server/crypto.js), like life lessons
+--       *_tags       the quick-pick chips for each prompt, kept readable
+--         (JSON) so the app can tally them in its monthly reflections
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS diary_entries (
+  user_id       BIGINT UNSIGNED NOT NULL,
+  entry_date    DATE            NOT NULL,
+  day_rating    TINYINT UNSIGNED NULL,
+  tension_enc   TEXT            NOT NULL,
+  tension_tags  JSON            NOT NULL,
+  win_enc       TEXT            NOT NULL,
+  win_tags      JSON            NOT NULL,
+  gratitude_enc TEXT            NOT NULL,
+  grat_tags     JSON            NOT NULL,
+  updated_at    BIGINT UNSIGNED NOT NULL,
+  deleted_at    BIGINT UNSIGNED NULL,
+  server_seq    BIGINT UNSIGNED NOT NULL,
+  PRIMARY KEY (user_id, entry_date),
+  KEY idx_diary_entries_seq (user_id, server_seq),
+  CONSTRAINT fk_diary_entries_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+);

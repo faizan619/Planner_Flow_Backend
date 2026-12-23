@@ -338,6 +338,51 @@ const ENTITIES = {
       })
       .refine((budget) => budget.id === `${budget.currency}:${budget.category}`, "id must be <currency>:<category>"),
   },
+  // The Diary tab: one check-in per day, keyed by the day. The three prompts'
+  // free text is encrypted like life lessons (personal); the quick-pick tags
+  // stay readable so the app can tally them. day_rating is 1–5 or null.
+  diaryEntries: {
+    table: "diary_entries",
+    key: "entry_date",
+    columns: {
+      dayRating: "day_rating",
+      tension: "tension_enc",
+      tensionTags: "tension_tags",
+      win: "win_enc",
+      winTags: "win_tags",
+      gratitude: "gratitude_enc",
+      gratTags: "grat_tags",
+    },
+    schema: z.object({
+      id: day, // the day, "YYYY-MM-DD"
+      dayRating: z.number().int().min(1).max(5).nullable(),
+      tension: text(z.string().trim().max(500)),
+      tensionTags: z.array(text(z.string().trim().min(1).max(40))).max(12),
+      win: text(z.string().trim().max(500)),
+      winTags: z.array(text(z.string().trim().min(1).max(40))).max(12),
+      gratitude: text(z.string().trim().max(500)),
+      gratTags: z.array(text(z.string().trim().min(1).max(40))).max(12),
+      ...base,
+    }),
+    write: (entry, userId) => ({
+      ...entry,
+      tension: encrypt(entry.tension, `${userId}:${entry.id}:tension`),
+      win: encrypt(entry.win, `${userId}:${entry.id}:win`),
+      gratitude: encrypt(entry.gratitude, `${userId}:${entry.id}:gratitude`),
+      tensionTags: JSON.stringify(entry.tensionTags),
+      winTags: JSON.stringify(entry.winTags),
+      gratTags: JSON.stringify(entry.gratTags),
+    }),
+    read: (row, userId) => ({
+      ...row,
+      tension: decrypt(row.tension, `${userId}:${row.id}:tension`),
+      win: decrypt(row.win, `${userId}:${row.id}:win`),
+      gratitude: decrypt(row.gratitude, `${userId}:${row.id}:gratitude`),
+      tensionTags: json(row.tensionTags),
+      winTags: json(row.winTags),
+      gratTags: json(row.gratTags),
+    }),
+  },
 };
 
 export const ENTITY_NAMES = Object.keys(ENTITIES);
@@ -494,6 +539,7 @@ export async function sync(user, { cursor, changes }) {
         ...(row.remindAt !== undefined && { remindAt: row.remindAt === null ? null : Number(row.remindAt) }),
         ...(row.amountMinor !== undefined && { amountMinor: row.amountMinor === null ? null : Number(row.amountMinor) }),
         ...(row.rating !== undefined && { rating: row.rating === null ? null : Number(row.rating) }),
+        ...(row.dayRating !== undefined && { dayRating: row.dayRating === null ? null : Number(row.dayRating) }),
         ...(row.cycleCount !== undefined && { cycleCount: Number(row.cycleCount) }),
         ...(row.coverId !== undefined && { coverId: row.coverId === null ? null : Number(row.coverId) }),
       };

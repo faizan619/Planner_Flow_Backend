@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, describe, test } from "node:test";
-import { api, startServer, stopServer, verifiedUser } from "./helpers/server.mjs";
+import { api, sql, startServer, stopServer, verifiedUser } from "./helpers/server.mjs";
 
 before(startServer, { timeout: 240_000 });
 after(stopServer);
@@ -286,5 +286,47 @@ describe("sync", () => {
     const res = await sync(accessToken, 999);
     assert.equal(res.body.fullResync, true);
     assert.equal(res.body.changes.habits.length, 1);
+  });
+
+  test("a diary entry round-trips; its text is encrypted at rest, tags stay readable", async () => {
+    const { accessToken } = await verifiedUser("sync-diary");
+    const entry = {
+      id: "2026-12-23", // the day is the id
+      dayRating: 4,
+      tension: "Deadline slipping on the report",
+      tensionTags: ["Work", "Deadlines"],
+      win: "Sent the first draft anyway",
+      winTags: ["Finished something"],
+      gratitude: "A quiet evening at home",
+      gratTags: ["Family", "Home"],
+      updatedAt: Date.now(),
+      deletedAt: null,
+    };
+    const first = await sync(accessToken, 0, { diaryEntries: [entry] });
+    assert.equal(first.status, 200);
+    assert.deepEqual(first.body.rejected, []);
+    const back = first.body.changes.diaryEntries.find((item) => item.id === entry.id);
+    assert.ok(back, "the entry comes back");
+    assert.equal(back.dayRating, 4);
+    assert.equal(back.tension, entry.tension);
+    assert.equal(back.gratitude, entry.gratitude);
+    assert.deepEqual(back.tensionTags, ["Work", "Deadlines"]);
+    assert.deepEqual(back.gratTags, ["Family", "Home"]);
+
+    // Stored encrypted (the plaintext never sits in the column); tags readable.
+    const [row] = await sql("SELECT tension_enc, tension_tags, day_rating FROM diary_entries WHERE entry_date = ?", ["2026-12-23"]);
+    assert.ok(!row.tension_enc.includes("Deadline"), "tension is encrypted at rest");
+    assert.deepEqual(typeof row.tension_tags === "string" ? JSON.parse(row.tension_tags) : row.tension_tags, ["Work", "Deadlines"]);
+    assert.equal(Number(row.day_rating), 4);
+
+    // A one-tap entry (rating only, no notes or tags) is valid.
+    const minimal = { id: "2026-12-22", dayRating: 3, tension: "", tensionTags: [], win: "", winTags: [], gratitude: "", gratTags: [], updatedAt: Date.now(), deletedAt: null };
+    const second = await sync(accessToken, 0, { diaryEntries: [minimal] });
+    assert.deepEqual(second.body.rejected, []);
+
+    // Deleting syncs as a tombstone.
+    const third = await sync(accessToken, 0, { diaryEntries: [{ ...entry, updatedAt: Date.now(), deletedAt: Date.now() }] });
+    const tomb = third.body.changes.diaryEntries.find((item) => item.id === entry.id);
+    assert.ok(tomb.deletedAt, "the deletion comes back as a tombstone");
   });
 });

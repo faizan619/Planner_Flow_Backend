@@ -44,7 +44,7 @@ const bool = (value) => (value === null ? null : Boolean(value));
 
 export async function collectUserData(user) {
   const id = user.id;
-  const [habits, habitMarks, weeks, weeklyTasks, reminders, lessons, books, bookReadings, readingGoals, inbox, transactions, budgets, subscriptions, routines] = await Promise.all([
+  const [habits, habitMarks, weeks, weeklyTasks, reminders, lessons, books, bookReadings, readingGoals, inbox, transactions, budgets, subscriptions, routines, diary] = await Promise.all([
     query(`SELECT id, title, sort_order AS sortOrder, started_on AS startedOn, archived_on AS archivedOn FROM habits WHERE user_id = ? AND ${live} ORDER BY sort_order`, [id]),
     query(`SELECT habit_id AS habitId, mark_date AS date, status FROM habit_marks WHERE user_id = ? AND ${live} ORDER BY mark_date`, [id]),
     query(`SELECT start_date AS weekStart, motivation FROM weeks WHERE user_id = ? AND ${live} ORDER BY start_date`, [id]),
@@ -91,6 +91,12 @@ export async function collectUserData(user) {
        FROM routines WHERE user_id = ? AND ${live} ORDER BY name`,
       [id]
     ),
+    query(
+      `SELECT entry_date AS date, day_rating AS dayRating, tension_enc AS tension, tension_tags AS tensionTags,
+              win_enc AS win, win_tags AS winTags, gratitude_enc AS gratitude, grat_tags AS gratTags
+       FROM diary_entries WHERE user_id = ? AND ${live} ORDER BY entry_date`,
+      [id]
+    ),
   ]);
 
   return {
@@ -120,6 +126,16 @@ export async function collectUserData(user) {
     budgets: budgets.map((b) => ({ ...b, amountMinor: Number(b.amountMinor) })),
     subscriptions: subscriptions.map((sub) => ({ ...sub, amountMinor: Number(sub.amountMinor), cycleCount: Number(sub.cycleCount) })),
     routines: routines.map((routine) => ({ ...routine, amountMinor: Number(routine.amountMinor), timesPerDay: Number(routine.timesPerDay) })),
+    diary: diary.map((entry) => ({
+      date: entry.date,
+      dayRating: entry.dayRating === null ? null : Number(entry.dayRating),
+      tension: decrypt(entry.tension, `${id}:${entry.date}:tension`),
+      win: decrypt(entry.win, `${id}:${entry.date}:win`),
+      gratitude: decrypt(entry.gratitude, `${id}:${entry.date}:gratitude`),
+      tensionTags: json(entry.tensionTags),
+      winTags: json(entry.winTags),
+      gratTags: json(entry.gratTags),
+    })),
   };
 }
 
@@ -293,6 +309,21 @@ export async function buildWorkbook(data) {
     "Life lessons",
     [["Date", "date", 12, DATE], ["Lesson", "title", 36], ["Notes", "body", 80], ["Tags", "tags", 24]],
     data.lessons.map((lesson) => ({ date: excelDate(lesson.lessonDate), title: lesson.title, body: htmlToText(lesson.body), tags: lesson.tags.join(", ") }))
+  );
+  addSheet(
+    workbook,
+    "Diary",
+    [["Date", "date", 12, DATE], ["Mood (1–5)", "mood", 10], ["Point of tension", "tension", 40], ["Tension tags", "tensionTags", 24], ["Win", "win", 40], ["Win tags", "winTags", 24], ["Gratitude", "gratitude", 40], ["Gratitude tags", "gratTags", 24]],
+    (data.diary ?? []).map((entry) => ({
+      date: excelDate(entry.date),
+      mood: entry.dayRating ?? "",
+      tension: entry.tension,
+      tensionTags: entry.tensionTags.join(", "),
+      win: entry.win,
+      winTags: entry.winTags.join(", "),
+      gratitude: entry.gratitude,
+      gratTags: entry.gratTags.join(", "),
+    }))
   );
   addSheet(
     workbook,

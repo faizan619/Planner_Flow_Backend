@@ -11,18 +11,18 @@
 
 const REPO = "https://github.com/faizan619/Planner_Flow_Backend";
 
-const version = "1.2.0";
-const versionCode = 15;
+const version = "1.3.0";
+const versionCode = 16;
 const fileName = `planner-flow-${version}-${versionCode}.apk`;
 
 export const release = {
   version,
   versionCode,
   fileName,
-  releasedOn: "2026-11-29",
-  sizeBytes: 111_193_182,
+  releasedOn: "2026-12-24",
+  sizeBytes: 111_365_926,
   // SHA-256 of the APK file, so people can check the download is intact.
-  sha256: "25332f0d87048a4b9469dd72ec377829e360fd0d132ff278fd862a8cd8151ae0",
+  sha256: "6f53ca3719c24bff33b8c39b579d9beec8b6c141669ea0193d54be5931ee350b",
   // SHA-256 of the signing certificate. The same for every version: Android
   // only installs an update signed with the same key.
   certificateSha256: "2d719fb45b33367015d3a1dfa2f0739b23992cd6d331a21eb989d48bead07a0a",
@@ -32,15 +32,15 @@ export const release = {
   //   minor update (optional): leave this as it is
   //   major update (required): set it to the new versionCode
   // Never lower it (exception: 1.0.7 was withdrawn on 2026-10-30, back to 1.0.6, optional).
-  minimumVersionCode: 14, // 1.2.0: a minor update, optional (1.1.0 was the last required one)
+  minimumVersionCode: 14, // 1.3.0: a minor update, optional (1.1.0 was the last required one)
   downloadUrl: process.env.APK_DOWNLOAD_URL || `${REPO}/releases/download/v${version}-${versionCode}/${fileName}`,
   releasePage: `${REPO}/releases/tag/v${version}-${versionCode}`,
   whatsNew: [
-    "Books: real covers, found online or your own photo (your photo stays on your phone)",
-    "Books: several genres per book, with genres suggested for you, and search in your library",
-    "Money: daily spending — add the bus fare or tea once and it’s added for you each day",
-    "Money: an optional evening reminder with one-tap buttons, and a cleaner, simpler page",
-    "Week: swipe the week card to move between weeks",
-    "Clearer wording across the app, and the journal no longer hides behind the keyboard",
+    "New Diary tab: a ten-second daily check-in — tap how your day felt, and add a tension, a win and a gratitude if you like. Turn it on in Settings → Sections you use",
+    "Diary reflections: your month’s moods as a line, your streak, and gentle patterns — tap any day to see what you wrote",
+    "An optional evening diary reminder at 9, 10 or 11 PM, with one-tap mood buttons right in the notification",
+    "Keep your planner on this phone only, with your own save and restore backup files",
+    "Dashboard: habits done per week is now a clearer trend line, with easier-to-read week labels",
+    "Fixes and polish across the app",
   ],
 };
